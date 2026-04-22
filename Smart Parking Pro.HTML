@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Parking Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #060b14;
+  --s1: #0d1525;
+  --s2: #111e32;
+  --s3: #162040;
+  --border: #1a3558;
+  --border2: #243d5e;
+  --cyan: #00d4ff;
+  --cyan2: #0090b8;
+  --green: #00ff88;
+  --red: #ff3b5c;
+  --yellow: #ffc83d;
+  --orange: #ff8c42;
+  --purple: #a855f7;
+  --text: #dde8f5;
+  --muted: #5a7a9a;
+  --font: 'Noto Sans Thai', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.02) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;z-index:0;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--s1);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* LOGIN SCREEN */
+#login-screen{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;}
+.login-box{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:48px 40px;width:400px;text-align:center;position:relative;overflow:hidden;}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scanline 3s linear infinite;}
+@keyframes scanline{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.login-logo{font-size:48px;margin-bottom:16px;}
+.login-title{font-size:1.6rem;font-weight:800;color:var(--cyan);margin-bottom:4px;}
+.login-sub{font-size:0.8rem;color:var(--muted);margin-bottom:32px;}
+.login-tabs{display:flex;background:var(--s2);border-radius:8px;padding:4px;margin-bottom:24px;gap:4px;}
+.login-tab{flex:1;padding:8px;border:none;background:none;color:var(--muted);font-family:var(--font);font-size:0.82rem;cursor:pointer;border-radius:6px;transition:all 0.2s;}
+.login-tab.active{background:var(--cyan);color:#000;font-weight:700;}
+.login-input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:var(--font);font-size:0.9rem;margin-bottom:12px;outline:none;transition:border-color 0.2s;}
+.login-input:focus{border-color:var(--cyan);}
+.login-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#000;border:none;border-radius:8px;font-family:var(--font);font-size:0.95rem;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:4px;}
+.login-btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.login-err{color:var(--red);font-size:0.8rem;margin-top:8px;min-height:20px;}
+
+/* APP */
+#app{display:none;position:relative;z-index:1;}
+.app-layout{display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;}
+.sidebar-logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.sidebar-logo .brand{font-size:1.1rem;font-weight:800;color:var(--cyan);}
+.sidebar-logo .ver{font-size:0.68rem;color:var(--muted);font-family:var(--mono);}
+.sidebar-user{padding:14px 18px;border-bottom:1px solid var(--border);}
+.sidebar-user .role-badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:0.68rem;font-weight:700;margin-bottom:4px;}
+.role-admin{background:rgba(168,85,247,0.2);color:var(--purple);border:1px solid rgba(168,85,247,0.3);}
+.role-staff{background:rgba(0,212,255,0.15);color:var(--cyan);border:1px solid rgba(0,212,255,0.3);}
+.sidebar-user .uname{font-size:0.82rem;font-weight:600;}
+.sidebar-user .utime{font-size:0.68rem;color:var(--muted);font-family:var(--mono);}
+nav{flex:1;overflow-y:auto;padding:12px 0;}
+.nav-section{padding:8px 18px 4px;font-size:0.62rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;transition:all 0.15s;font-size:0.83rem;position:relative;}
+.nav-item:hover{background:rgba(0,212,255,0.07);color:var(--cyan);}
+.nav-item.active{background:rgba(0,212,255,0.12);color:var(--cyan);border-right:2px solid var(--cyan);}
+.nav-item .icon{font-size:16px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 6px;font-size:0.6rem;font-family:var(--mono);}
+.sidebar-bottom{padding:12px 18px;border-top:1px solid var(--border);}
+.logout-btn{width:100%;padding:9px;background:rgba(255,59,92,0.1);border:1px solid rgba(255,59,92,0.25);color:var(--red);border-radius:7px;font-family:var(--font);font-size:0.8rem;cursor:pointer;transition:all 0.2s;}
+.logout-btn:hover{background:rgba(255,59,92,0.2);}
+
+/* CONTENT */
+.content{margin-left:220px;flex:1;min-height:100vh;}
+.topbar{background:var(--s1);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;}
+.page-title{font-size:1.1rem;font-weight:700;}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.clock-display{font-family:var(--mono);font-size:0.85rem;color:var(--cyan);}
+.session-badge{padding:4px 10px;border-radius:20px;font-size:0.7rem;font-weight:600;}
+
+.page{display:none;padding:24px 28px;}
+.page.active{display:block;}
+
+/* CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color 0.3s;}
+.stat-card:hover{border-color:var(--border2);}
+.stat-card .accent-bar{position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
+.stat-value{font-size:1.9rem;font-weight:700;font-family:var(--mono);}
+.stat-sub{font-size:0.68rem;color:var(--muted);margin-top:4px;}
+.mini-bar{height:3px;background:var(--s2);border-radius:2px;overflow:hidden;margin-top:8px;}
+.mini-bar-fill{height:100%;border-radius:2px;transition:width 0.6s ease;}
+
+/* PANEL */
+.panel{background:var(--s1);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+.panel-hdr{padding:14px 20px;border-bottom:1px solid var(--border);background:var(--s2);display:flex;align-items:center;justify-content:space-between;}
+.panel-title{font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--cyan);display:flex;align-items:center;gap:8px;}
+.panel-title::before{content:'';width:5px;height:5px;background:var(--cyan);border-radius:50%;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.panel-body{padding:20px;}
+
+/* GRID LAYOUTS */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.main-split{display:grid;grid-template-columns:1fr 360px;gap:20px;}
+
+/* PARKING MAP */
+.map-wrap{padding:20px;}
+.zone-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.zone-name{font-size:0.72rem;font-family:var(--mono);color:var(--muted);background:var(--s2);padding:3px 10px;border-radius:4px;}
+.zone-stats{font-size:0.68rem;color:var(--muted);}
+.slot-row{display:flex;gap:7px;margin-bottom:7px;flex-wrap:wrap;}
+.slot{width:58px;height:34px;border-radius:6px;border:1.5px solid;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-family:var(--mono);cursor:pointer;transition:all 0.2s;flex-direction:column;gap:1px;}
+.slot:hover:not(.disabled){transform:translateY(-2px);filter:brightness(1.3);}
+.slot.free{border-color:var(--green);background:rgba(0,255,136,0.05);color:var(--green);}
+.slot.occ{border-color:var(--red);background:rgba(255,59,92,0.1);color:var(--red);}
+.slot.res{border-color:var(--yellow);background:rgba(255,200,61,0.07);color:var(--yellow);}
+.slot.dis{border-color:#1e3558;background:rgba(30,53,88,0.2);color:#2a4a6a;cursor:not-allowed;}
+.slot .car-ico{font-size:12px;}
+.slot .slot-id{font-size:0.5rem;}
+
+/* FORM */
+.form-group{margin-bottom:14px;}
+.form-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:5px;display:block;}
+.form-input,.form-select{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:10px 13px;color:var(--text);font-family:var(--mono);font-size:0.85rem;outline:none;transition:border-color 0.2s;}
+.form-input:focus,.form-select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,212,255,0.07);}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath fill='%235a7a9a' d='M5 7L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.btn{padding:10px 18px;border:none;border-radius:7px;font-family:var(--font);font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn-full{width:100%;}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#000;}
+.btn-success{background:linear-gradient(135deg,var(--green),#00b862);color:#000;}
+.btn-danger{background:linear-gradient(135deg,var(--red),#b02040);color:#fff;}
+.btn-warning{background:linear-gradient(135deg,var(--yellow),#c48a00);color:#000;}
+.btn-ghost{background:var(--s2);border:1px solid var(--border);color:var(--text);}
+.btn-sm{padding:6px 12px;font-size:0.76rem;}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+thead tr{background:var(--s2);}
+th{padding:10px 14px;text-align:left;font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);}
+td{padding:10px 14px;border-bottom:1px solid rgba(26,53,88,0.5);}
+tr:hover td{background:rgba(0,212,255,0.03);}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:0.65rem;font-weight:600;font-family:var(--mono);}
+.badge-green{background:rgba(0,255,136,0.12);color:var(--green);border:1px solid rgba(0,255,136,0.25);}
+.badge-red{background:rgba(255,59,92,0.12);color:var(--red);border:1px solid rgba(255,59,92,0.25);}
+.badge-yellow{background:rgba(255,200,61,0.12);color:var(--yellow);border:1px solid rgba(255,200,61,0.25);}
+.badge-cyan{background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.25);}
+.badge-purple{background:rgba(168,85,247,0.1);color:var(--purple);border:1px solid rgba(168,85,247,0.25);}
+
+/* RECEIPT */
+.receipt-box{background:var(--s2);border:1px dashed var(--border2);border-radius:8px;padding:16px;font-family:var(--mono);font-size:0.74rem;margin-top:14px;display:none;}
+.receipt-box.show{display:block;animation:fadeUp 0.3s ease;}
+.r-title{text-align:center;color:var(--cyan);font-size:0.8rem;margin-bottom:12px;padding-bottom:8px;border-bottom:1px dashed var(--border);}
+.r-row{display:flex;justify-content:space-between;margin-bottom:5px;color:var(--muted);}
+.r-row span:last-child{color:var(--text);}
+.r-total{border-top:1px dashed var(--border);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-size:0.9rem;font-weight:700;color:var(--yellow);}
+
+/* SESSION INFO BOX */
+.session-info{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;}
+.session-row{display:flex;justify-content:space-between;margin-bottom:6px;font-size:0.78rem;}
+.session-row:last-child{margin:0;}
+.session-key{color:var(--muted);}
+.session-val{font-family:var(--mono);font-weight:600;}
+
+/* ENERGY */
+.energy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.energy-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.energy-icon{font-size:24px;margin-bottom:8px;}
+.energy-label{font-size:0.68rem;color:var(--muted);margin-bottom:4px;}
+.energy-val{font-size:1.5rem;font-weight:700;font-family:var(--mono);}
+.energy-unit{font-size:0.7rem;color:var(--muted);}
+.gauge-wrap{margin-top:10px;}
+.gauge-bar{height:6px;background:var(--s2);border-radius:3px;overflow:hidden;}
+.gauge-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+
+/* ALERT BANNER */
+.alert-banner{background:rgba(255,200,61,0.1);border:1px solid rgba(255,200,61,0.3);border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:0.8rem;color:var(--yellow);}
+.alert-banner.critical{background:rgba(255,59,92,0.1);border-color:rgba(255,59,92,0.3);color:var(--red);}
+
+/* LOG */
+.log-feed{max-height:280px;overflow-y:auto;}
+.log-item{padding:10px 16px;border-bottom:1px solid rgba(26,53,88,0.4);display:flex;align-items:center;gap:10px;font-size:0.76rem;animation:slideIn 0.25s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+.log-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.log-plate{font-family:var(--mono);font-weight:600;min-width:120px;}
+.log-info{color:var(--muted);flex:1;}
+.log-time{color:var(--muted);font-family:var(--mono);font-size:0.65rem;}
+.log-fee{color:var(--yellow);font-family:var(--mono);font-size:0.72rem;}
+
+/* SEARCH */
+.search-wrap{display:flex;gap:8px;margin-bottom:16px;}
+.search-input{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:9px 13px;color:var(--text);font-family:var(--font);font-size:0.85rem;outline:none;}
+.search-input:focus{border-color:var(--cyan);}
+
+/* MEMBER CARD */
+.member-card{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;align-items:center;gap:14px;margin-bottom:10px;transition:border-color 0.2s;}
+.member-card:hover{border-color:var(--border2);}
+.member-avatar{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.member-name{font-weight:600;font-size:0.85rem;}
+.member-info{font-size:0.7rem;color:var(--muted);margin-top:2px;font-family:var(--mono);}
+.member-actions{margin-left:auto;display:flex;gap:6px;}
+
+/* RESERVATION */
+.res-card{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;}
+.res-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.res-plate{font-family:var(--mono);font-weight:700;font-size:0.9rem;}
+.res-detail{font-size:0.72rem;color:var(--muted);font-family:var(--mono);}
+
+/* ADMIN SECTION */
+.admin-section{background:rgba(168,85,247,0.05);border:1px solid rgba(168,85,247,0.2);border-radius:10px;padding:20px;margin-bottom:20px;}
+.admin-section-title{font-size:0.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--purple);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.admin-section-title::before{content:'⚙';font-size:14px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:28px;width:460px;max-width:90vw;max-height:85vh;overflow-y:auto;position:relative;}
+.modal h3{font-size:1rem;margin-bottom:20px;color:var(--cyan);}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;}
+
+/* NOTIFY */
+.notify{position:fixed;top:20px;right:20px;background:var(--s1);border:1px solid var(--green);border-radius:10px;padding:12px 18px;font-size:0.82rem;color:var(--green);z-index:500;transform:translateX(200%);transition:transform 0.3s cubic-bezier(0.175,0.885,0.32,1.275);box-shadow:0 8px 32px rgba(0,0,0,0.5);max-width:300px;}
+.notify.show{transform:translateX(0);}
+.notify.err{border-color:var(--red);color:var(--red);}
+.notify.warn{border-color:var(--yellow);color:var(--yellow);}
+
+/* CHART container */
+.chart-wrap{position:relative;height:220px;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* TABS */
+.tab-bar{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.tab-btn{padding:10px 18px;background:none;border:none;color:var(--muted);font-family:var(--font);font-size:0.82rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.2s;}
+.tab-btn.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+
+/* STATUS TOGGLE */
+.status-toggle{display:flex;align-items:center;gap:8px;font-size:0.78rem;}
+.toggle-switch{width:40px;height:22px;background:var(--s2);border:1px solid var(--border);border-radius:11px;position:relative;cursor:pointer;transition:all 0.3s;}
+.toggle-switch.on{background:rgba(0,255,136,0.3);border-color:var(--green);}
+.toggle-switch::after{content:'';position:absolute;width:16px;height:16px;background:var(--muted);border-radius:50%;top:2px;left:2px;transition:all 0.3s;}
+.toggle-switch.on::after{left:20px;background:var(--green);}
+
+/* Legend */
+.legend{display:flex;gap:14px;padding:14px 20px;border-top:1px solid var(--border);background:var(--s2);flex-wrap:wrap;}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:0.7rem;color:var(--muted);}
+.leg-dot{width:9px;height:9px;border-radius:2px;}
+
+/* Rate config */
+.rate-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.rate-row:last-child{border:none;}
+.rate-label{font-size:0.82rem;}
+.rate-input-wrap{display:flex;align-items:center;gap:6px;}
+.rate-input{width:80px;background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-family:var(--mono);font-size:0.85rem;text-align:center;outline:none;}
+
+@media(max-width:900px){
+  .sidebar{display:none;}
+  .content{margin-left:0;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .main-split{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🅿️</div>
+    <div class="login-title">Smart Parking Pro</div>
+    <div class="login-sub">ระบบบริหารจัดการลานจอดรถอัจฉริยะ</div>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="setLoginRole('staff',this)">👤 เจ้าหน้าที่</button>
+      <button class="login-tab" onclick="setLoginRole('admin',this)">🔐 ผู้ดูแลระบบ</button>
+    </div>
+    <input class="login-input" id="login-user" type="text" placeholder="ชื่อผู้ใช้" value="staff">
+    <input class="login-input" id="login-pass" type="password" placeholder="รหัสผ่าน" value="1234">
+    <div style="font-size:0.72rem;color:var(--muted);text-align:left;margin-bottom:12px;padding:8px 10px;background:var(--s2);border-radius:6px;">
+      <div>👤 เจ้าหน้าที่: <span style="font-family:var(--mono)">staff / 1234</span></div>
+      <div>🔐 Admin: <span style="font-family:var(--mono)">admin / admin999</span></div>
+    </div>
+    <button class="login-btn" onclick="doLogin()">เข้าสู่ระบบ</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<div class="app-layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div style="font-size:22px;margin-bottom:6px;">🅿️</div>
+    <div class="brand">Smart Parking</div>
+    <div class="ver">Pro v3.0</div>
+  </div>
+  <div class="sidebar-user">
+    <div class="role-badge" id="sb-role-badge"></div>
+    <div class="uname" id="sb-uname"></div>
+    <div class="utime" id="sb-utime"></div>
+  </div>
+  <nav>
+    <div class="nav-section">หลัก</div>
+    <div class="nav-item active" onclick="goPage('dashboard',this)"><span class="icon">📊</span> แดชบอร์ด</div>
+    <div class="nav-item" onclick="goPage('parking',this)"><span class="icon">🅿️</span> รับ-คืนรถ</div>
+    <div class="nav-item" onclick="goPage('search',this)"><span class="icon">🔍</span> ค้นหารถ</div>
+    <div class="nav-section">บริการ</div>
+    <div class="nav-item" onclick="goPage('member',this)"><span class="icon">👥</span> สมาชิก</div>
+    <div class="nav-item" onclick="goPage('reserve',this)"><span class="icon">📅</span> จองล่วงหน้า <span class="nav-badge" id="res-badge">0</span></div>
+    <div class="nav-section">รายงาน</div>
+    <div class="nav-item" onclick="goPage('report',this)"><span class="icon">📈</span> รายงาน/กราฟ</div>
+    <div class="nav-item" onclick="goPage('energy',this)"><span class="icon">⚡</span> พลังงาน</div>
+    <div class="nav-item" onclick="goPage('history',this)"><span class="icon">📋</span> ประวัติทั้งหมด</div>
+    <div class="admin-nav" id="admin-nav" style="display:none">
+      <div class="nav-section">Admin</div>
+      <div class="nav-item" onclick="goPage('admin',this)"><span class="icon">⚙️</span> ตั้งค่าระบบ</div>
+      <div class="nav-item" onclick="goPage('users',this)"><span class="icon">🔐</span> จัดการผู้ใช้</div>
+      <div class="nav-item" onclick="goPage('config',this)"><span class="icon">🎛️</span> ตั้งค่าราคา/รอบ</div>
+    </div>
+  </nav>
+  <div class="sidebar-bottom">
+    <button class="logout-btn" onclick="doLogout()">🚪 ออกจากระบบ</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+<div class="topbar">
+  <div class="page-title" id="page-title">แดชบอร์ด</div>
+  <div class="topbar-right">
+    <div id="current-session-badge"></div>
+    <div class="clock-display" id="main-clock">--:--:--</div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="page active" id="page-dashboard">
+  <div id="alert-zone"></div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="accent-bar" style="background:var(--cyan)"></div>
+      <div class="stat-label">ช่องทั้งหมด</div>
+      <div class="stat-value" style="color:var(--cyan)" id="d-total">—</div>
+      <div class="stat-sub">ทุกโซน A B C</div>
+    </div>
+    <div class="stat-card"><div class="accent-bar" style="background:var(--red)"></div>
+      <div class="stat-label">กำลังจอด</div>
+      <div class="stat-value" style="color:var(--red)" id="d-occ">—</div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="d-occ-bar" style="background:var(--red)"></div></div>
+    </div>
+    <div class="stat-card"><div class="accent-bar" style="background:var(--green)"></div>
+      <div class="stat-label">ว่างอยู่</div>
+      <div class="stat-value" style="color:var(--green)" id="d-free">—</div>
+      <div class="stat-sub" id="d-free-pct"></div>
+    </div>
+    <div class="stat-card"><div class="accent-bar" style="background:var(--yellow)"></div>
+      <div class="stat-label">รายได้วันนี้</div>
+      <div class="stat-value" style="color:var(--yellow);font-size:1.4rem" id="d-rev">฿0</div>
+      <div class="stat-sub" id="d-txn">0 รายการ</div>
+    </div>
+  </div>
+
+  <div class="main-split">
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">แผนผังลานจอด</div><div style="font-size:0.68rem;color:var(--muted)" id="map-ts">—</div></div>
+        <div class="map-wrap" id="main-map"></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>ว่าง</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>มีรถจอด</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div>จอง</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#1e3558)"></div>ปิด</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">รอบปัจจุบัน</div></div>
+        <div class="panel-body">
+          <div id="current-round-display"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">กิจกรรมล่าสุด</div></div>
+        <div class="log-feed" id="dash-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PARKING ===== -->
+<div class="page" id="page-parking">
+  <div class="main-split">
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">แผนผังลานจอด</div></div>
+        <div class="map-wrap" id="park-map"></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>ว่าง (คลิกเพื่อเลือก)</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>คลิกเพื่อออก</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchParkTab('in',this)">🚘 รับรถเข้า</button>
+          <button class="tab-btn" onclick="switchParkTab('out',this)">🚗 คืนรถออก</button>
+        </div>
+        <div class="panel-body">
+          <div id="ptab-in">
+            <div class="form-group"><label class="form-label">ทะเบียนรถ</label><input class="form-input" id="p-plate" placeholder="เช่น กข 1234 กทม" style="text-transform:uppercase;font-size:1rem;letter-spacing:2px;"></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">ประเภทรถ</label>
+                <select class="form-select" id="p-type">
+                  <option value="car">🚗 รถยนต์</option>
+                  <option value="truck">🛻 รถกระบะ</option>
+                  <option value="moto">🏍️ มอเตอร์ไซค์</option>
+                  <option value="big">🚛 รถบรรทุก</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">โซน</label>
+                <select class="form-select" id="p-zone">
+                  <option value="A">โซน A</option>
+                  <option value="B">โซน B</option>
+                  <option value="C">โซน C</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label">สมาชิก (ถ้ามี)</label><input class="form-input" id="p-member" placeholder="รหัสสมาชิก หรือชื่อ"></div>
+            <div class="session-info" id="p-round-info"></div>
+            <button class="btn btn-primary btn-full" onclick="carEnter()">✅ บันทึกรถเข้า</button>
+          </div>
+          <div id="ptab-out" style="display:none">
+            <div class="form-group"><label class="form-label">ทะเบียนรถ</label><input class="form-input" id="p-out-plate" placeholder="ค้นหาทะเบียน" style="text-transform:uppercase;" oninput="lookupPlate()"></div>
+            <div class="form-group"><label class="form-label">หมายเลขช่อง</label><input class="form-input" id="p-out-slot" placeholder="—" readonly></div>
+            <div class="session-info" id="p-out-info" style="display:none"></div>
+            <button class="btn btn-danger btn-full" onclick="carExit()">💳 คำนวณ & คืนรถออก</button>
+            <div class="receipt-box" id="receipt"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SEARCH ===== -->
+<div class="page" id="page-search">
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">ค้นหารถในลาน</div></div>
+    <div class="panel-body">
+      <div class="search-wrap">
+        <input class="search-input" id="search-q" placeholder="ค้นหาทะเบียน, โซน, ประเภทรถ..." oninput="doSearch()">
+        <button class="btn btn-ghost btn-sm" onclick="doSearch()">🔍 ค้นหา</button>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>ทะเบียน</th><th>ช่อง</th><th>โซน</th><th>ประเภท</th><th>เข้าเมื่อ</th><th>เวลาที่จอด</th><th>รอบ</th><th>สมาชิก</th><th></th></tr></thead>
+        <tbody id="search-tbody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MEMBER ===== -->
+<div class="page" id="page-member">
+  <div class="two-col">
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">รายชื่อสมาชิก</div><button class="btn btn-primary btn-sm" onclick="showModal('add-member')">+ เพิ่มสมาชิก</button></div>
+        <div class="panel-body" id="member-list"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">สรุปสมาชิก</div></div>
+        <div class="panel-body">
+          <div class="stat-card" style="margin-bottom:12px"><div class="stat-label">สมาชิกทั้งหมด</div><div class="stat-value" style="color:var(--cyan)" id="m-total">0</div></div>
+          <div class="stat-card" style="margin-bottom:12px"><div class="stat-label">สมาชิกรายเดือน</div><div class="stat-value" style="color:var(--green)" id="m-monthly">0</div></div>
+          <div class="stat-card"><div class="stat-label">รายได้สมาชิก/เดือน</div><div class="stat-value" style="color:var(--yellow);font-size:1.3rem" id="m-rev">฿0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESERVE ===== -->
+<div class="page" id="page-reserve">
+  <div class="two-col">
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">การจองล่วงหน้า</div><button class="btn btn-primary btn-sm" onclick="showModal('add-reserve')">+ จองใหม่</button></div>
+        <div class="panel-body" id="reserve-list"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">สถิติการจอง</div></div>
+        <div class="panel-body">
+          <div class="stat-card" style="margin-bottom:12px"><div class="stat-label">จองทั้งหมดวันนี้</div><div class="stat-value" style="color:var(--cyan)" id="res-total">0</div></div>
+          <div class="stat-card" style="margin-bottom:12px"><div class="stat-label">รอ Check-in</div><div class="stat-value" style="color:var(--yellow)" id="res-pending">0</div></div>
+          <div class="stat-card"><div class="stat-label">Check-in แล้ว</div><div class="stat-value" style="color:var(--green)" id="res-done">0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REPORT ===== -->
+<div class="page" id="page-report">
+  <div class="stat-grid">
+    <div class="stat-card"><div class="accent-bar" style="background:var(--cyan)"></div><div class="stat-label">รายได้วันนี้</div><div class="stat-value" style="color:var(--cyan);font-size:1.4rem" id="rp-today">฿0</div></div>
+    <div class="stat-card"><div class="accent-bar" style="background:var(--green)"></div><div class="stat-label">รายได้เดือนนี้</div><div class="stat-value" style="color:var(--green);font-size:1.4rem" id="rp-month">฿0</div></div>
+    <div class="stat-card"><div class="accent-bar" style="background:var(--yellow)"></div><div class="stat-label">จำนวนรถวันนี้</div><div class="stat-value" style="color:var(--yellow)" id="rp-count">0</div></div>
+    <div class="stat-card"><div class="accent-bar" style="background:var(--purple)"></div><div class="stat-label">รายได้เฉลี่ย/รถ</div><div class="stat-value" style="color:var(--purple);font-size:1.4rem" id="rp-avg">฿0</div></div>
+  </div>
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">รายได้รายวัน (7 วัน)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="chart-daily"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">สัดส่วนประเภทรถ</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="chart-type"></canvas></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">รายได้แต่ละรอบ</div></div>
+    <div class="panel-body">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>รอบ</th><th>วันที่</th><th>จำนวนรถ</th><th>รายได้</th><th>เฉลี่ย/คัน</th></tr></thead>
+        <tbody id="round-report-tbody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ENERGY ===== -->
+<div class="page" id="page-energy">
+  <div class="energy-grid">
+    <div class="energy-card"><div class="energy-icon">⚡</div><div class="energy-label">พลังงานไฟฟ้าใช้วันนี้</div><div><span class="energy-val" id="en-kwh" style="color:var(--yellow)">0</span><span class="energy-unit"> kWh</span></div><div class="gauge-wrap"><div class="gauge-bar"><div class="gauge-fill" id="en-kwh-bar" style="background:var(--yellow);width:0%"></div></div></div></div>
+    <div class="energy-card"><div class="energy-icon">💡</div><div class="energy-label">ไฟสว่างลาน (Active)</div><div><span class="energy-val" id="en-lights" style="color:var(--cyan)">0</span><span class="energy-unit"> จุด</span></div><div class="gauge-wrap"><div class="gauge-bar"><div class="gauge-fill" id="en-lights-bar" style="background:var(--cyan);width:0%"></div></div></div></div>
+    <div class="energy-card"><div class="energy-icon">🌡️</div><div class="energy-label">อุณหภูมิเฉลี่ยในลาน</div><div><span class="energy-val" id="en-temp" style="color:var(--orange)">28</span><span class="energy-unit"> °C</span></div><div class="gauge-wrap"><div class="gauge-bar"><div class="gauge-fill" id="en-temp-bar" style="background:var(--orange);width:60%"></div></div></div></div>
+    <div class="energy-card"><div class="energy-icon">🔋</div><div class="energy-label">โหลดระบบ</div><div><span class="energy-val" id="en-load" style="color:var(--green)">0</span><span class="energy-unit"> %</span></div><div class="gauge-wrap"><div class="gauge-bar"><div class="gauge-fill" id="en-load-bar" style="background:var(--green);width:0%"></div></div></div></div>
+    <div class="energy-card"><div class="energy-icon">💸</div><div class="energy-label">ค่าไฟฟ้าประมาณวันนี้</div><div><span class="energy-val" id="en-cost" style="color:var(--red)">0</span><span class="energy-unit"> บาท</span></div></div>
+    <div class="energy-card"><div class="energy-icon">♻️</div><div class="energy-label">ประหยัดพลังงานรวม</div><div><span class="energy-val" id="en-save" style="color:var(--purple)">0</span><span class="energy-unit"> %</span></div></div>
+  </div>
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">กราฟพลังงาน 24 ชั่วโมง</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="chart-energy"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">สถานะอุปกรณ์</div></div>
+      <div class="panel-body" id="device-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HISTORY ===== -->
+<div class="page" id="page-history">
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">ประวัติทั้งหมด</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select class="form-select" id="hist-filter" style="width:140px;padding:6px 10px;font-size:0.78rem" onchange="renderHistory()">
+          <option value="">ทั้งหมด</option><option value="in">เข้าเท่านั้น</option><option value="out">ออกเท่านั้น</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+      </div>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>#</th><th>ทะเบียน</th><th>ทิศทาง</th><th>ช่อง</th><th>ประเภท</th><th>รอบ</th><th>เวลา</th><th>ค่าจอด</th><th>สมาชิก</th></tr></thead>
+      <tbody id="hist-tbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ===== ADMIN ===== -->
+<div class="page" id="page-admin">
+  <div class="two-col">
+    <div>
+      <div class="admin-section">
+        <div class="admin-section-title">ข้อมูลระบบ</div>
+        <div class="rate-row"><span class="rate-label">ชื่อลานจอดรถ</span><input class="rate-input" style="width:160px" id="cfg-name" value="Smart Parking Pro"></div>
+        <div class="rate-row"><span class="rate-label">ความจุสูงสุด</span><input class="rate-input" id="cfg-cap" value="40"></div>
+        <div class="rate-row"><span class="rate-label">แจ้งเตือนเมื่อ % เต็ม</span><input class="rate-input" id="cfg-alert" value="80"></div>
+        <div style="margin-top:14px"><button class="btn btn-primary btn-sm" onclick="saveConfig()">💾 บันทึก</button></div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title">รีเซ็ตระบบ</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:12px">ล้างข้อมูลรถในลานทั้งหมด (ประวัติยังคงอยู่)</div>
+        <button class="btn btn-danger btn-sm" onclick="resetParking()">🗑️ ล้างข้อมูลรถในลาน</button>
+        <button class="btn btn-warning btn-sm" style="margin-left:8px" onclick="seedDemo()">🔄 โหลดข้อมูลตัวอย่าง</button>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title">สถานะช่องจอด</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px">คลิกช่องเพื่อเปิด/ปิด หรือตั้งเป็นจอง</div>
+        <div id="admin-slot-map"></div>
+      </div>
+    </div>
+    <div>
+      <div class="admin-section">
+        <div class="admin-section-title">ข้อมูลสถิติ Live</div>
+        <div id="admin-stats"></div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-section-title">บันทึก Admin</div>
+        <div class="log-feed" id="admin-log" style="max-height:200px;border:1px solid var(--border);border-radius:8px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== USERS ===== -->
+<div class="page" id="page-users">
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">จัดการผู้ใช้งาน</div><button class="btn btn-primary btn-sm" onclick="showModal('add-user')">+ เพิ่มผู้ใช้</button></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ-สกุล</th><th>บทบาท</th><th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead>
+      <tbody id="users-tbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ===== CONFIG ===== -->
+<div class="page" id="page-config">
+  <div class="two-col">
+    <div>
+      <div class="admin-section">
+        <div class="admin-section-title">ตั้งค่าราคาตามประเภทรถ (บาท/รอบ)</div>
+        <div class="rate-row"><span class="rate-label">🚗 รถยนต์</span><div class="rate-input-wrap"><input class="rate-input" id="rate-car" value="30"> <span style="font-size:0.7rem;color:var(--muted)">บาท/รอบ</span></div></div>
+        <div class="rate-row"><span class="rate-label">🛻 รถกระบะ</span><div class="rate-input-wrap"><input class="rate-input" id="rate-truck" value="40"> <span style="font-size:0.7rem;color:var(--muted)">บาท/รอบ</span></div></div>
+        <div class="rate-row"><span class="rate-label">🏍️ มอเตอร์ไซค์</span><div class="rate-input-wrap"><input class="rate-input" id="rate-moto" value="15"> <span style="font-size:0.7rem;color:var(--muted)">บาท/รอบ</span></div></div>
+        <div class="rate-row"><span class="rate-label">🚛 รถบรรทุก</span><div class="rate-input-wrap"><input class="rate-input" id="rate-big" value="80"> <span style="font-size:0.7rem;color:var(--muted)">บาท/รอบ</span></div></div>
+        <div class="rate-row"><span class="rate-label">👥 ส่วนลดสมาชิก</span><div class="rate-input-wrap"><input class="rate-input" id="rate-discount" value="20"> <span style="font-size:0.7rem;color:var(--muted)">%</span></div></div>
+        <div style="margin-top:16px"><button class="btn btn-primary btn-sm" onclick="saveRates()">💾 บันทึกอัตราค่าจอด</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="admin-section">
+        <div class="admin-section-title">ตั้งค่ารอบเวลา (ตามเวลาปิด)</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;line-height:1.6;">
+          ค่าจอดคิดเป็น <strong style="color:var(--yellow)">รอบ</strong> ไม่ใช่ชั่วโมง<br>
+          รอบถูกแบ่งตามช่วงเวลาที่กำหนด เมื่อข้ามช่วงเวลาจะถือเป็นรอบถัดไป
+        </div>
+        <div id="rounds-config"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="addRound()">+ เพิ่มรอบ</button>
+          <button class="btn btn-primary btn-sm" onclick="saveRounds()">💾 บันทึกรอบ</button>
+        </div>
+      </div>
+      <div class="admin-section" style="margin-top:16px">
+        <div class="admin-section-title">รอบที่ใช้งานอยู่ตอนนี้</div>
+        <div id="current-round-config"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end content -->
+</div><!-- end app-layout -->
+</div><!-- end app -->
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-add-member">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-member')">✕</button>
+    <h3>👥 เพิ่มสมาชิกใหม่</h3>
+    <div class="form-group"><label class="form-label">ชื่อ-สกุล</label><input class="form-input" id="m-name" placeholder="ชื่อสมาชิก"></div>
+    <div class="form-group"><label class="form-label">เบอร์โทร</label><input class="form-input" id="m-phone" placeholder="08x-xxx-xxxx"></div>
+    <div class="form-group"><label class="form-label">ทะเบียนรถ</label><input class="form-input" id="m-plate" placeholder="เลขทะเบียน"></div>
+    <div class="form-group"><label class="form-label">ประเภทสมาชิก</label>
+      <select class="form-select" id="m-type">
+        <option value="monthly">รายเดือน (300 บาท/เดือน)</option>
+        <option value="annual">รายปี (3000 บาท/ปี)</option>
+        <option value="vip">VIP (500 บาท/เดือน)</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="addMember()">✅ เพิ่มสมาชิก</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-reserve">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-reserve')">✕</button>
+    <h3>📅 จองช่องจอดล่วงหน้า</h3>
+    <div class="form-group"><label class="form-label">ทะเบียนรถ</label><input class="form-input" id="rv-plate" placeholder="เลขทะเบียน"></div>
+    <div class="form-group"><label class="form-label">ชื่อผู้จอง</label><input class="form-input" id="rv-name" placeholder="ชื่อ-สกุล"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">โซน</label>
+        <select class="form-select" id="rv-zone"><option value="A">โซน A</option><option value="B">โซน B</option><option value="C">โซน C</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">รอบ</label>
+        <select class="form-select" id="rv-round"></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">วันที่จอง</label><input class="form-input" id="rv-date" type="date"></div>
+    <button class="btn btn-primary btn-full" onclick="addReservation()">📅 ยืนยันการจอง</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-user')">✕</button>
+    <h3>🔐 เพิ่มผู้ใช้ใหม่</h3>
+    <div class="form-group"><label class="form-label">ชื่อผู้ใช้</label><input class="form-input" id="nu-user" placeholder="username"></div>
+    <div class="form-group"><label class="form-label">รหัสผ่าน</label><input class="form-input" id="nu-pass" type="password" placeholder="password"></div>
+    <div class="form-group"><label class="form-label">ชื่อ-สกุล</label><input class="form-input" id="nu-name" placeholder="ชื่อแสดง"></div>
+    <div class="form-group"><label class="form-label">บทบาท</label>
+      <select class="form-select" id="nu-role"><option value="staff">เจ้าหน้าที่</option><option value="admin">ผู้ดูแลระบบ</option></select>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="addUser()">✅ เพิ่มผู้ใช้</button>
+  </div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// =============================================
+// DATA MODEL
+// =============================================
+const ZONES = { A:{label:'โซน A — ชั้น 1',slots:16}, B:{label:'โซน B — ชั้น 2',slots:14}, C:{label:'โซน C — ชั้น 3',slots:10} };
+const TYPE_NAMES = { car:'รถยนต์', truck:'รถกระบะ', moto:'มอเตอร์ไซค์', big:'รถบรรทุก' };
+const TYPE_ICONS = { car:'🚗', truck:'🛻', moto:'🏍️', big:'🚛' };
+const DISABLED_SLOTS = ['A-03','A-08'];
+const RESERVED_SLOTS = ['C-05'];
+
+let config = {
+  name: 'Smart Parking Pro',
+  alertPct: 80,
+  rates: { car:30, truck:40, moto:15, big:80 },
+  memberDiscount: 20,
+  rounds: [
+    { id:1, name:'รอบเช้า', start:'06:00', end:'12:00', desc:'06:00–12:00' },
+    { id:2, name:'รอบบ่าย', start:'12:00', end:'18:00', desc:'12:00–18:00' },
+    { id:3, name:'รอบเย็น', start:'18:00', end:'22:00', desc:'18:00–22:00' },
+    { id:4, name:'รอบดึก', start:'22:00', end:'06:00', desc:'22:00–06:00 (ข้ามวัน)' }
+  ]
+};
+
+let slotStatus = {}; // slotId -> 'free'|'occ'|'res'|'dis'
+let parkingData = {}; // slotId -> {plate,type,zone,entryTime,roundId,memberId}
+let logs = [];
+let members = [];
+let reservations = [];
+let users = [
+  { id:1, username:'admin', password:'admin999', name:'ผู้ดูแลระบบ', role:'admin', lastLogin: new Date().toLocaleString('th-TH') },
+  { id:2, username:'staff', password:'1234', name:'เจ้าหน้าที่ 1', role:'staff', lastLogin: '' }
+];
+let adminLogs = [];
+let revenue = 0;
+let txnCount = 0;
+let roundRevenue = {}; // roundId -> {count,total}
+let currentUser = null;
+let loginRole = 'staff';
+let energyKwh = 0;
+let dailyRevenue = [1200,1850,2100,980,2600,1400,0];
+let dailyCount = [8,13,16,7,19,11,0];
+
+function initSlots() {
+  slotStatus = {};
+  for (const [z,{slots:n}] of Object.entries(ZONES)) {
+    for (let i=1;i<=n;i++) {
+      const id = `${z}-${String(i).padStart(2,'0')}`;
+      if (DISABLED_SLOTS.includes(id)) slotStatus[id]='dis';
+      else if (RESERVED_SLOTS.includes(id)) slotStatus[id]='res';
+      else slotStatus[id]='free';
+    }
+  }
+}
+initSlots();
+
+// ROUNDS
+function getCurrentRound() {
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  for (const r of config.rounds) {
+    if (r.start < r.end) {
+      if (hhmm >= r.start && hhmm < r.end) return r;
+    } else {
+      if (hhmm >= r.start || hhmm < r.end) return r;
+    }
+  }
+  return config.rounds[0];
+}
+
+function getRoundsForDropdown() {
+  return config.rounds.map(r => `<option value="${r.id}">${r.name} (${r.desc})</option>`).join('');
+}
+
+// =============================================
+// AUTH
+// =============================================
+let loginRoleSelected = 'staff';
+function setLoginRole(role, el) {
+  loginRoleSelected = role;
+  document.querySelectorAll('.login-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if (role==='admin') { document.getElementById('login-user').value='admin'; document.getElementById('login-pass').value='admin999'; }
+  else { document.getElementById('login-user').value='staff'; document.getElementById('login-pass').value='1234'; }
+}
+
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const found = users.find(x=>x.username===u && x.password===p);
+  if (!found) { document.getElementById('login-err').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; return; }
+  currentUser = found;
+  found.lastLogin = new Date().toLocaleString('th-TH');
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  initApp();
+  addAdminLog(`${found.name} เข้าสู่ระบบ`);
+}
+
+function doLogout() {
+  addAdminLog(`${currentUser?.name} ออกจากระบบ`);
+  currentUser=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+}
+
+function initApp() {
+  const isAdmin = currentUser.role==='admin';
+  document.getElementById('admin-nav').style.display = isAdmin?'block':'none';
+  document.getElementById('sb-role-badge').className = `role-badge ${isAdmin?'role-admin':'role-staff'}`;
+  document.getElementById('sb-role-badge').textContent = isAdmin?'🔐 Admin':'👤 เจ้าหน้าที่';
+  document.getElementById('sb-uname').textContent = currentUser.name;
+  renderAll();
+}
+
+// =============================================
+// NAVIGATION
+// =============================================
+const PAGE_TITLES = { dashboard:'แดชบอร์ด', parking:'รับ-คืนรถ', search:'ค้นหารถ', member:'ระบบสมาชิก', reserve:'จองล่วงหน้า', report:'รายงาน/กราฟ', energy:'ระบบพลังงาน', history:'ประวัติทั้งหมด', admin:'ตั้งค่าระบบ (Admin)', users:'จัดการผู้ใช้ (Admin)', config:'ตั้งค่าราคา/รอบ (Admin)' };
+let currentPage = 'dashboard';
+
+function goPage(page, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('page-title').textContent = PAGE_TITLES[page]||page;
+  currentPage = page;
+  if (page==='report') renderCharts();
+  if (page==='energy') renderEnergy();
+  if (page==='search') doSearch();
+  if (page==='history') renderHistory();
+  if (page==='member') renderMembers();
+  if (page==='reserve') renderReservations();
+  if (page==='config') renderRoundsConfig();
+  if (page==='admin') renderAdminPage();
+  if (page==='users') renderUsers();
+}
+
+// =============================================
+// CLOCK
+// =============================================
+function tick() {
+  const now = new Date();
+  const ts = now.toLocaleTimeString('th-TH');
+  document.getElementById('main-clock').textContent = ts;
+  document.getElementById('sb-utime').textContent = ts;
+  if (document.getElementById('map-ts')) document.getElementById('map-ts').textContent = `อัปเดต ${ts}`;
+  const r = getCurrentRound();
+  document.getElementById('current-session-badge').innerHTML = `<span class="session-badge badge-cyan">🔄 ${r.name}</span>`;
+  updateRoundDisplay();
+  energyKwh = +(Object.keys(parkingData).length * 0.3 + 5 + Math.sin(now.getSeconds()/10)*0.5).toFixed(1);
+}
+setInterval(tick, 1000);
+tick();
+
+// =============================================
+// MAP RENDER
+// =============================================
+function renderMap(containerId, clickable=true) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML='';
+  for (const [zone,{label,slots:n}] of Object.entries(ZONES)) {
+    const freeInZone = Array.from({length:n},(_,i)=>`${zone}-${String(i+1).padStart(2,'0')}`).filter(id=>slotStatus[id]==='free').length;
+    const hdr = document.createElement('div');
+    hdr.className='zone-hdr';
+    hdr.innerHTML=`<span class="zone-name">${label}</span><span class="zone-stats" style="font-size:0.65rem;color:var(--muted)">${freeInZone} ว่าง / ${n}</span>`;
+    el.appendChild(hdr);
+    const row = document.createElement('div');
+    row.className='slot-row';
+    for (let i=1;i<=n;i++) {
+      const id=`${zone}-${String(i).padStart(2,'0')}`;
+      const st=slotStatus[id];
+      const car=parkingData[id];
+      const div=document.createElement('div');
+      div.className=`slot ${st==='free'?'free':st==='dis'?'dis':st==='res'?'res':'occ'}`;
+      div.id=`slot-${containerId}-${id}`;
+      if (car) { div.innerHTML=`<span class="car-ico">${TYPE_ICONS[car.type]||'🚗'}</span><span class="slot-id">${id}</span>`; div.title=`${id}\n${car.plate}\nเข้า: ${new Date(car.entryTime).toLocaleTimeString('th-TH')}`; }
+      else { div.innerHTML=`<span class="slot-id">${id}</span>`; div.title=st==='dis'?'ปิดใช้งาน':st==='res'?'จองแล้ว':`${id} ว่าง`; }
+      if (clickable) {
+        if (st==='free') div.onclick=()=>{document.getElementById('p-zone').value=zone; notify(`เลือกช่อง ${id}`);}
+        if (car) div.onclick=()=>{ switchParkTab('out',document.querySelectorAll('.tab-btn')[1]); document.getElementById('p-out-plate').value=car.plate; document.getElementById('p-out-slot').value=id; lookupPlate(); goPage('parking',document.querySelectorAll('.nav-item')[1]); }
+      }
+      row.appendChild(div);
+    }
+    el.appendChild(row);
+    const sp=document.createElement('div');sp.style.marginBottom='14px';el.appendChild(sp);
+  }
+}
+
+// =============================================
+// STATS UPDATE
+// =============================================
+function updateStats() {
+  const total=Object.keys(slotStatus).filter(k=>slotStatus[k]!=='dis').length;
+  const occ=Object.keys(parkingData).length;
+  const res=Object.values(slotStatus).filter(v=>v==='res').length;
+  const free=total-occ-res;
+  const pct=total>0?Math.round(occ/total*100):0;
+  ['d-total','d-occ','d-free'].forEach(id=>{ if(document.getElementById(id)) { if(id==='d-total') document.getElementById(id).textContent=total; else if(id==='d-occ') document.getElementById(id).textContent=occ; else document.getElementById(id).textContent=Math.max(0,free); }});
+  const occBar=document.getElementById('d-occ-bar');if(occBar)occBar.style.width=pct+'%';
+  const fp=document.getElementById('d-free-pct');if(fp)fp.textContent=`${Math.max(0,Math.round(free/total*100))}% ของทั้งหมด`;
+  const dr=document.getElementById('d-rev');if(dr)dr.textContent=`฿${revenue.toLocaleString()}`;
+  const dt=document.getElementById('d-txn');if(dt)dt.textContent=`${txnCount} รายการ`;
+  // Alert
+  const alertEl=document.getElementById('alert-zone');
+  if(alertEl) {
+    if(pct>=90) alertEl.innerHTML=`<div class="alert-banner critical">🚨 ลานจอดเต็มแล้ว ${pct}% — กรุณาแจ้งผู้ใช้บริการ</div>`;
+    else if(pct>=(config.alertPct||80)) alertEl.innerHTML=`<div class="alert-banner">⚠️ ลานจอดเกือบเต็ม ${pct}% — ยังเหลือ ${free} ช่อง</div>`;
+    else alertEl.innerHTML='';
+  }
+  // res badge
+  const rb=document.getElementById('res-badge');if(rb)rb.textContent=reservations.filter(r=>r.status==='pending').length;
+}
+
+function updateRoundDisplay() {
+  const r=getCurrentRound();
+  const display=document.getElementById('current-round-display');
+  if(!display)return;
+  display.innerHTML=`
+    <div class="session-row"><span class="session-key">รอบปัจจุบัน</span><span class="session-val" style="color:var(--cyan)">${r.name}</span></div>
+    <div class="session-row"><span class="session-key">ช่วงเวลา</span><span class="session-val">${r.desc}</span></div>
+    <div class="session-row"><span class="session-key">ค่าจอด (รถยนต์)</span><span class="session-val" style="color:var(--yellow)">฿${config.rates.car}/รอบ</span></div>
+    <div class="session-row"><span class="session-key">รถในลานตอนนี้</span><span class="session-val">${Object.keys(parkingData).length} คัน</span></div>
+  `;
+}
+
+// =============================================
+// CAR ENTER / EXIT
+// =============================================
+function carEnter() {
+  const plate=document.getElementById('p-plate').value.trim().toUpperCase();
+  const type=document.getElementById('p-type').value;
+  const zone=document.getElementById('p-zone').value;
+  const memberId=document.getElementById('p-member').value.trim();
+  if(!plate){notify('กรุณากรอกทะเบียนรถ','err');return;}
+  const dup=Object.entries(parkingData).find(([,v])=>v.plate===plate);
+  if(dup){notify(`ทะเบียน ${plate} จอดอยู่แล้วที่ช่อง ${dup[0]}`,'err');return;}
+  const freeSlot=Object.keys(slotStatus).filter(k=>k.startsWith(zone)&&slotStatus[k]==='free').sort()[0];
+  if(!freeSlot){notify(`โซน ${zone} เต็มแล้ว`,'err');return;}
+  const round=getCurrentRound();
+  parkingData[freeSlot]={plate,type,zone,entryTime:Date.now(),roundId:round.id,roundName:round.name,memberId};
+  slotStatus[freeSlot]='occ';
+  addLog('in',plate,freeSlot,type,null,round.name,memberId);
+  document.getElementById('p-plate').value='';
+  renderAll();
+  notify(`🚘 รับรถ ${plate} เข้าช่อง ${freeSlot} (${round.name})`);
+}
+
+function lookupPlate() {
+  const v=document.getElementById('p-out-plate').value.trim().toUpperCase();
+  const found=Object.entries(parkingData).find(([,d])=>d.plate===v);
+  const slotEl=document.getElementById('p-out-slot');
+  const infoEl=document.getElementById('p-out-info');
+  if(found) {
+    slotEl.value=found[0];
+    const d=found[1];
+    const mins=Math.max(1,Math.ceil((Date.now()-d.entryTime)/60000));
+    const roundsUsed=calcRounds(d.entryTime,Date.now(),d.roundId);
+    const rate=config.rates[d.type]||30;
+    const member=members.find(m=>m.id===d.memberId||m.plate===v);
+    const disc=member?(config.memberDiscount||20):0;
+    const fee=Math.round(roundsUsed*rate*(1-disc/100));
+    infoEl.style.display='block';
+    infoEl.innerHTML=`
+      <div class="session-row"><span class="session-key">ทะเบียน</span><span class="session-val">${d.plate}</span></div>
+      <div class="session-row"><span class="session-key">ช่อง</span><span class="session-val">${found[0]}</span></div>
+      <div class="session-row"><span class="session-key">เข้ารอบ</span><span class="session-val" style="color:var(--cyan)">${d.roundName}</span></div>
+      <div class="session-row"><span class="session-key">เวลาที่จอด</span><span class="session-val">${mins} นาที</span></div>
+      <div class="session-row"><span class="session-key">รอบที่ใช้</span><span class="session-val" style="color:var(--orange)">${roundsUsed} รอบ</span></div>
+      ${member?`<div class="session-row"><span class="session-key">สมาชิก</span><span class="session-val" style="color:var(--green)">${member.name} (ลด ${disc}%)</span></div>`:''}
+      <div class="session-row"><span class="session-key">ค่าจอดประมาณ</span><span class="session-val" style="color:var(--yellow);font-size:1rem">฿${fee}</span></div>
+    `;
+  } else {
+    slotEl.value='';
+    infoEl.style.display='none';
+  }
+}
+
+function calcRounds(entryTime, exitTime, entryRoundId) {
+  // Count how many round boundaries were crossed
+  let rounds = 1;
+  const entryDate = new Date(entryTime);
+  const exitDate = new Date(exitTime);
+  const diffMs = exitTime - entryTime;
+  // If stayed through more than one round boundary, count extra rounds
+  let check = new Date(entryTime);
+  let crossings = 0;
+  for (let r of config.rounds) {
+    // Check if this round boundary was crossed
+    const [sh,sm]=r.start.split(':').map(Number);
+    // Try today and tomorrow
+    for (let dayOffset=0; dayOffset<=2; dayOffset++) {
+      const boundary = new Date(entryDate);
+      boundary.setDate(boundary.getDate()+dayOffset);
+      boundary.setHours(sh,sm,0,0);
+      if (boundary > entryDate && boundary <= exitDate) crossings++;
+    }
+  }
+  return Math.max(1, 1 + crossings);
+}
+
+function carExit() {
+  const plate=document.getElementById('p-out-plate').value.trim().toUpperCase();
+  const slotIn=document.getElementById('p-out-slot').value.trim().toUpperCase();
+  let slotId=slotIn;
+  if(!slotId&&plate) { const f=Object.entries(parkingData).find(([,v])=>v.plate===plate); if(f)slotId=f[0]; }
+  if(!slotId||!parkingData[slotId]){notify('ไม่พบข้อมูลรถ','err');return;}
+  const d=parkingData[slotId];
+  const now=Date.now();
+  const mins=Math.max(1,Math.ceil((now-d.entryTime)/60000));
+  const roundsUsed=calcRounds(d.entryTime,now,d.roundId);
+  const rate=config.rates[d.type]||30;
+  const member=members.find(m=>m.id===d.memberId||m.plate===d.plate);
+  const disc=member?(config.memberDiscount||20):0;
+  const fee=Math.round(roundsUsed*rate*(1-disc/100));
+  revenue+=fee;txnCount++;
+  dailyRevenue[6]+=fee;dailyCount[6]++;
+  const rndId=d.roundId;
+  if(!roundRevenue[rndId])roundRevenue[rndId]={count:0,total:0,name:d.roundName};
+  roundRevenue[rndId].count++;roundRevenue[rndId].total+=fee;
+  addLog('out',d.plate,slotId,d.type,fee,d.roundName,d.memberId);
+  showReceipt(d,slotId,mins,roundsUsed,rate,disc,fee,now,member);
+  delete parkingData[slotId];
+  slotStatus[slotId]='free';
+  document.getElementById('p-out-plate').value='';
+  document.getElementById('p-out-slot').value='';
+  document.getElementById('p-out-info').style.display='none';
+  renderAll();
+  notify(`💳 ${d.plate} ออก ฿${fee} (${roundsUsed} รอบ)`);
+}
+
+function showReceipt(d,slotId,mins,rounds,rate,disc,fee,exitTime,member) {
+  const el=document.getElementById('receipt');
+  el.innerHTML=`
+    <div class="r-title">🧾 ใบเสร็จค่าจอดรถ</div>
+    <div class="r-row"><span>ทะเบียน</span><span>${d.plate}</span></div>
+    <div class="r-row"><span>ช่อง</span><span>${slotId}</span></div>
+    <div class="r-row"><span>ประเภท</span><span>${TYPE_ICONS[d.type]} ${TYPE_NAMES[d.type]}</span></div>
+    <div class="r-row"><span>เข้ารอบ</span><span>${d.roundName}</span></div>
+    <div class="r-row"><span>เวลาเข้า</span><span>${new Date(d.entryTime).toLocaleTimeString('th-TH')}</span></div>
+    <div class="r-row"><span>เวลาออก</span><span>${new Date(exitTime).toLocaleTimeString('th-TH')}</span></div>
+    <div class="r-row"><span>ระยะเวลา</span><span>${mins} นาที</span></div>
+    <div class="r-row"><span>จำนวนรอบ</span><span style="color:var(--orange)">${rounds} รอบ</span></div>
+    <div class="r-row"><span>ราคา/รอบ</span><span>฿${rate}</span></div>
+    ${disc>0?`<div class="r-row"><span>ส่วนลดสมาชิก</span><span style="color:var(--green)">-${disc}% (${member?.name})</span></div>`:''}
+    <div class="r-total"><span>รวมทั้งหมด</span><span>฿${fee}</span></div>
+  `;
+  el.classList.add('show');
+}
+
+// =============================================
+// LOG
+// =============================================
+function addLog(dir,plate,slot,type,fee,round,memberId) {
+  const now=new Date();
+  logs.unshift({dir,plate,slot,type,fee,round,memberId,time:now.toLocaleTimeString('th-TH'),ts:now.toLocaleString('th-TH')});
+  if(logs.length>100)logs.pop();
+  renderLogs();
+}
+
+function renderLogs() {
+  const feeds=['dash-log'];
+  feeds.forEach(fid=>{
+    const el=document.getElementById(fid);
+    if(!el)return;
+    el.innerHTML=logs.slice(0,15).map(l=>`
+      <div class="log-item">
+        <div class="log-dot" style="background:${l.dir==='in'?'var(--green)':'var(--red)'}"></div>
+        <div class="log-plate">${l.plate}</div>
+        <div class="log-info">${l.dir==='in'?'↗ เข้า':'↙ ออก'} ${l.slot} · ${TYPE_ICONS[l.type]||''} · ${l.round||''}</div>
+        ${l.fee!==null&&l.fee!==undefined?`<div class="log-fee">฿${l.fee}</div>`:''}
+        <div class="log-time">${l.time}</div>
+      </div>
+    `).join('') || '<div style="padding:16px;text-align:center;color:var(--muted);font-size:0.78rem">ยังไม่มีรายการ</div>';
+  });
+}
+
+// =============================================
+// SEARCH
+// =============================================
+function doSearch() {
+  const q=(document.getElementById('search-q')?.value||'').toLowerCase();
+  const tbody=document.getElementById('search-tbody');
+  if(!tbody)return;
+  const rows=Object.entries(parkingData).filter(([slot,d])=>
+    !q||d.plate.toLowerCase().includes(q)||slot.toLowerCase().includes(q)||d.zone.toLowerCase().includes(q)||(TYPE_NAMES[d.type]||'').includes(q)
+  );
+  tbody.innerHTML=rows.length?rows.map(([slot,d])=>{
+    const mins=Math.max(1,Math.ceil((Date.now()-d.entryTime)/60000));
+    const m=members.find(mb=>mb.id===d.memberId||mb.plate===d.plate);
+    return `<tr>
+      <td><span style="font-family:var(--mono);font-weight:700">${d.plate}</span></td>
+      <td><span class="badge badge-cyan">${slot}</span></td>
+      <td>${d.zone}</td>
+      <td>${TYPE_ICONS[d.type]} ${TYPE_NAMES[d.type]}</td>
+      <td style="font-family:var(--mono)">${new Date(d.entryTime).toLocaleTimeString('th-TH')}</td>
+      <td style="color:var(--yellow)">${mins} นาที</td>
+      <td><span class="badge badge-yellow">${d.roundName}</span></td>
+      <td>${m?`<span class="badge badge-green">${m.name}</span>`:'—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="quickOut('${slot}')">ออก</button></td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">ไม่พบรถที่ค้นหา</td></tr>`;
+}
+
+function quickOut(slot) {
+  document.getElementById('p-out-slot').value=slot;
+  document.getElementById('p-out-plate').value=parkingData[slot]?.plate||'';
+  goPage('parking',document.querySelectorAll('.nav-item')[1]);
+  switchParkTab('out',document.querySelectorAll('.tab-btn')[1]);
+  lookupPlate();
+}
+
+// =============================================
+// MEMBER
+// =============================================
+function renderMembers() {
+  const el=document.getElementById('member-list');if(!el)return;
+  el.innerHTML=members.length?members.map(m=>`
+    <div class="member-card">
+      <div class="member-avatar">👤</div>
+      <div>
+        <div class="member-name">${m.name}</div>
+        <div class="member-info">${m.plate} · ${m.phone} · <span style="color:${m.type==='vip'?'var(--yellow)':'var(--cyan)'}">${m.type==='monthly'?'รายเดือน':m.type==='annual'?'รายปี':'VIP'}</span></div>
+      </div>
+      <div class="member-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id})">🗑</button>
+      </div>
+    </div>
+  `).join(''):`<div style="text-align:center;color:var(--muted);padding:20px;font-size:0.8rem">ยังไม่มีสมาชิก</div>`;
+  document.getElementById('m-total').textContent=members.length;
+  document.getElementById('m-monthly').textContent=members.filter(m=>m.type==='monthly'||m.type==='vip').length;
+  const totalRev=members.reduce((s,m)=>s+(m.type==='monthly'?300:m.type==='vip'?500:3000/12),0);
+  document.getElementById('m-rev').textContent=`฿${Math.round(totalRev).toLocaleString()}`;
+}
+
+function addMember() {
+  const name=document.getElementById('m-name').value.trim();
+  const phone=document.getElementById('m-phone').value.trim();
+  const plate=document.getElementById('m-plate').value.trim().toUpperCase();
+  const type=document.getElementById('m-type').value;
+  if(!name||!plate){notify('กรุณากรอกข้อมูลให้ครบ','err');return;}
+  members.push({id:Date.now(),name,phone,plate,type,joinDate:new Date().toLocaleDateString('th-TH')});
+  closeModal('add-member');
+  renderMembers();
+  addAdminLog(`เพิ่มสมาชิก: ${name} (${plate})`);
+  notify(`✅ เพิ่มสมาชิก ${name} แล้ว`);
+}
+
+function deleteMember(id) {
+  members=members.filter(m=>m.id!==id);renderMembers();notify('ลบสมาชิกแล้ว','warn');
+}
+
+// =============================================
+// RESERVATION
+// =============================================
+function renderReservations() {
+  const el=document.getElementById('reserve-list');if(!el)return;
+  const rv=document.getElementById('rv-round');if(rv)rv.innerHTML=getRoundsForDropdown();
+  const d=document.getElementById('rv-date');if(d)d.value=new Date().toISOString().slice(0,10);
+  el.innerHTML=reservations.length?reservations.map(r=>`
+    <div class="res-card">
+      <div class="res-top">
+        <span class="res-plate">${r.plate}</span>
+        <span class="badge ${r.status==='pending'?'badge-yellow':'badge-green'}">${r.status==='pending'?'รอ Check-in':'เสร็จแล้ว'}</span>
+      </div>
+      <div class="res-detail">${r.name} · โซน ${r.zone} · ${r.roundName} · ${r.date}</div>
+      <div style="margin-top:8px;display:flex;gap:6px;">
+        ${r.status==='pending'?`<button class="btn btn-success btn-sm" onclick="checkIn(${r.id})">✅ Check-in</button>`:''}
+        <button class="btn btn-danger btn-sm" onclick="cancelRes(${r.id})">🗑 ยกเลิก</button>
+      </div>
+    </div>
+  `).join(''):`<div style="text-align:center;color:var(--muted);padding:20px;font-size:0.8rem">ยังไม่มีการจอง</div>`;
+  document.getElementById('res-total').textContent=reservations.length;
+  document.getElementById('res-pending').textContent=reservations.filter(r=>r.status==='pending').length;
+  document.getElementById('res-done').textContent=reservations.filter(r=>r.status==='done').length;
+}
+
+function addReservation() {
+  const plate=document.getElementById('rv-plate').value.trim().toUpperCase();
+  const name=document.getElementById('rv-name').value.trim();
+  const zone=document.getElementById('rv-zone').value;
+  const roundId=parseInt(document.getElementById('rv-round').value);
+  const date=document.getElementById('rv-date').value;
+  if(!plate||!name){notify('กรุณากรอกข้อมูลให้ครบ','err');return;}
+  const round=config.rounds.find(r=>r.id===roundId)||config.rounds[0];
+  // Find a free slot in zone and mark reserved
+  const freeSlot=Object.keys(slotStatus).filter(k=>k.startsWith(zone)&&slotStatus[k]==='free').sort()[0];
+  if(!freeSlot){notify(`โซน ${zone} เต็ม ไม่สามารถจองได้`,'err');return;}
+  slotStatus[freeSlot]='res';
+  reservations.push({id:Date.now(),plate,name,zone,roundId,roundName:round.name,date,slot:freeSlot,status:'pending'});
+  closeModal('add-reserve');renderReservations();renderAll();
+  notify(`📅 จองช่อง ${freeSlot} ให้ ${plate} รอบ ${round.name}`);
+}
+
+function checkIn(id) {
+  const r=reservations.find(x=>x.id===id);if(!r)return;
+  r.status='done';
+  // Actually park the car
+  if(slotStatus[r.slot]==='res') {
+    slotStatus[r.slot]='occ';
+    const round=config.rounds.find(x=>x.id===r.roundId)||getCurrentRound();
+    parkingData[r.slot]={plate:r.plate,type:'car',zone:r.zone,entryTime:Date.now(),roundId:round.id,roundName:round.name,memberId:''};
+    addLog('in',r.plate,r.slot,'car',null,round.name,'');
+  }
+  renderReservations();renderAll();notify(`✅ Check-in ${r.plate} ช่อง ${r.slot}`);
+}
+
+function cancelRes(id) {
+  const r=reservations.find(x=>x.id===id);
+  if(r&&slotStatus[r.slot]==='res')slotStatus[r.slot]='free';
+  reservations=reservations.filter(x=>x.id!==id);
+  renderReservations();renderAll();notify('ยกเลิกการจองแล้ว','warn');
+}
+
+// =============================================
+// HISTORY
+// =============================================
+function renderHistory() {
+  const tbody=document.getElementById('hist-tbody');if(!tbody)return;
+  const f=(document.getElementById('hist-filter')?.value)||'';
+  const filtered=logs.filter(l=>!f||l.dir===f);
+  tbody.innerHTML=filtered.length?filtered.map((l,i)=>`<tr>
+    <td style="color:var(--muted);font-family:var(--mono)">${filtered.length-i}</td>
+    <td><span style="font-family:var(--mono);font-weight:700">${l.plate}</span></td>
+    <td><span class="badge ${l.dir==='in'?'badge-green':'badge-red'}">${l.dir==='in'?'↗ เข้า':'↙ ออก'}</span></td>
+    <td><span class="badge badge-cyan">${l.slot}</span></td>
+    <td>${TYPE_ICONS[l.type]||''} ${TYPE_NAMES[l.type]||l.type}</td>
+    <td><span class="badge badge-yellow">${l.round||'—'}</span></td>
+    <td style="font-family:var(--mono);font-size:0.72rem">${l.ts}</td>
+    <td>${l.fee!==null&&l.fee!==undefined?`<span style="color:var(--yellow);font-family:var(--mono)">฿${l.fee}</span>`:'—'}</td>
+    <td>${l.memberId?`<span class="badge badge-green">สมาชิก</span>`:'—'}</td>
+  </tr>`).join(''):`<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">ยังไม่มีรายการ</td></tr>`;
+}
+
+function exportCSV() {
+  const rows=[['ทะเบียน','ทิศทาง','ช่อง','ประเภท','รอบ','เวลา','ค่าจอด'],...logs.map(l=>[l.plate,l.dir,l.slot,TYPE_NAMES[l.type]||l.type,l.round||'',l.ts,l.fee??''])];
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='parking_history.csv';a.click();
+}
+
+// =============================================
+// CHARTS
+// =============================================
+let charts={};
+function renderCharts() {
+  const days=['จ','อ','พ','พฤ','ศ','ส','อา'];
+  // Daily revenue
+  const dc=document.getElementById('chart-daily');
+  if(dc){ if(charts.daily)charts.daily.destroy();
+    charts.daily=new Chart(dc,{type:'bar',data:{labels:days,datasets:[{label:'รายได้ (บาท)',data:dailyRevenue,backgroundColor:'rgba(0,212,255,0.3)',borderColor:'rgba(0,212,255,0.8)',borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(26,53,88,0.5)'},ticks:{color:'#5a7a9a'}},y:{grid:{color:'rgba(26,53,88,0.5)'},ticks:{color:'#5a7a9a'}}}}});
+  }
+  // Type pie
+  const tc=document.getElementById('chart-type');
+  if(tc){ if(charts.type)charts.type.destroy();
+    const typeCounts={car:0,truck:0,moto:0,big:0};
+    Object.values(parkingData).forEach(d=>typeCounts[d.type]=(typeCounts[d.type]||0)+1);
+    logs.filter(l=>l.dir==='out').forEach(l=>typeCounts[l.type]=(typeCounts[l.type]||0)+1);
+    charts.type=new Chart(tc,{type:'doughnut',data:{labels:['รถยนต์','รถกระบะ','มอเตอร์ไซค์','รถบรรทุก'],datasets:[{data:Object.values(typeCounts),backgroundColor:['rgba(0,212,255,0.6)','rgba(0,255,136,0.6)','rgba(255,200,61,0.6)','rgba(255,59,92,0.6)'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#dde8f5',font:{size:11}}}}}});
+  }
+  // Report stats
+  document.getElementById('rp-today').textContent=`฿${dailyRevenue[6].toLocaleString()}`;
+  document.getElementById('rp-month').textContent=`฿${dailyRevenue.reduce((a,b)=>a+b,0).toLocaleString()}`;
+  document.getElementById('rp-count').textContent=dailyCount[6];
+  const avg=dailyCount[6]>0?Math.round(dailyRevenue[6]/dailyCount[6]):0;
+  document.getElementById('rp-avg').textContent=`฿${avg}`;
+  // Round report
+  const rtbody=document.getElementById('round-report-tbody');
+  if(rtbody)rtbody.innerHTML=Object.entries(roundRevenue).map(([id,d])=>`<tr><td><span class="badge badge-yellow">${d.name}</span></td><td>—</td><td>${d.count}</td><td style="color:var(--yellow)">฿${d.total}</td><td>฿${d.count?Math.round(d.total/d.count):0}</td></tr>`).join('')||`<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">ยังไม่มีข้อมูลรอบ</td></tr>`;
+}
+
+// =============================================
+// ENERGY
+// =============================================
+function renderEnergy() {
+  const occ=Object.keys(parkingData).length;
+  const total=Object.keys(slotStatus).filter(k=>slotStatus[k]!=='dis').length;
+  const lights=Math.round(total*0.6+occ*0.4);
+  const loadPct=Math.round((occ/Math.max(total,1))*60+20);
+  const cost=Math.round(energyKwh*4.5);
+  const save=Math.round(20+occ*0.5);
+  document.getElementById('en-kwh').textContent=energyKwh;
+  document.getElementById('en-lights').textContent=lights;
+  document.getElementById('en-load').textContent=loadPct;
+  document.getElementById('en-cost').textContent=cost;
+  document.getElementById('en-save').textContent=Math.min(save,40);
+  document.getElementById('en-kwh-bar').style.width=Math.min(energyKwh/50*100,100)+'%';
+  document.getElementById('en-lights-bar').style.width=Math.round(lights/total*100)+'%';
+  document.getElementById('en-load-bar').style.width=loadPct+'%';
+  document.getElementById('en-temp').textContent=(27+Math.round(occ*0.1));
+  document.getElementById('en-temp-bar').style.width=Math.min(50+occ,100)+'%';
+  // Device list
+  const dl=document.getElementById('device-list');
+  if(dl)dl.innerHTML=[
+    {name:'ไฟสว่าง โซน A',status:true,load:'2.4 kW'},
+    {name:'ไฟสว่าง โซน B',status:true,load:'2.1 kW'},
+    {name:'ไฟสว่าง โซน C',status:occ>5,load:'1.8 kW'},
+    {name:'กล้อง CCTV',status:true,load:'0.5 kW'},
+    {name:'ระบบ Barrier',status:true,load:'0.3 kW'},
+    {name:'เครื่อง A/C สำนักงาน',status:new Date().getHours()>=8&&new Date().getHours()<=18,load:'3.5 kW'},
+    {name:'ป้ายแสดงผล LED',status:true,load:'0.8 kW'},
+  ].map(d=>`<div class="rate-row"><span class="rate-label">${d.name}</span><div style="display:flex;align-items:center;gap:10px"><span style="font-family:var(--mono);font-size:0.72rem;color:var(--muted)">${d.load}</span><div class="status-toggle"><div class="toggle-switch ${d.status?'on':''}"></div></div></div></div>`).join('');
+  // Energy chart
+  const ec=document.getElementById('chart-energy');
+  if(ec){ if(charts.energy)charts.energy.destroy();
+    const hrs=Array.from({length:24},(_,i)=>i+':00');
+    const vals=Array.from({length:24},(_,i)=>Math.round(3+Math.sin(i/3)*2+Math.random()*1));
+    charts.energy=new Chart(ec,{type:'line',data:{labels:hrs,datasets:[{label:'kWh',data:vals,borderColor:'rgba(255,200,61,0.8)',backgroundColor:'rgba(255,200,61,0.1)',fill:true,tension:0.4,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(26,53,88,0.5)'},ticks:{color:'#5a7a9a',maxTicksLimit:8}},y:{grid:{color:'rgba(26,53,88,0.5)'},ticks:{color:'#5a7a9a'}}}}});
+  }
+}
+
+// =============================================
+// ADMIN PAGE
+// =============================================
+function renderAdminPage() {
+  const sm=document.getElementById('admin-slot-map');
+  if(sm) {
+    sm.innerHTML='';
+    for(const [z,{label,slots:n}] of Object.entries(ZONES)) {
+      const row=document.createElement('div');row.style.marginBottom='8px';
+      const lbl=document.createElement('div');lbl.className='zone-name';lbl.style.marginBottom='6px';lbl.textContent=label;row.appendChild(lbl);
+      const srow=document.createElement('div');srow.style.display='flex';srow.style.flexWrap='wrap';srow.style.gap='5px';
+      for(let i=1;i<=n;i++){
+        const id=`${z}-${String(i).padStart(2,'0')}`;
+        const st=slotStatus[id];
+        const btn=document.createElement('button');
+        btn.style.cssText=`width:44px;height:26px;border-radius:4px;border:1px solid;font-size:0.58rem;font-family:var(--mono);cursor:pointer;background:var(--s2);`;
+        btn.style.borderColor=st==='dis'?'#1e3558':st==='res'?'var(--yellow)':parkingData[id]?'var(--red)':'var(--green)';
+        btn.style.color=st==='dis'?'#2a4a6a':st==='res'?'var(--yellow)':parkingData[id]?'var(--red)':'var(--green)';
+        btn.textContent=id;
+        btn.title=`${id}: ${st}`;
+        if(!parkingData[id])btn.onclick=()=>{
+          if(slotStatus[id]==='free')slotStatus[id]='dis';
+          else if(slotStatus[id]==='dis')slotStatus[id]='res';
+          else if(slotStatus[id]==='res')slotStatus[id]='free';
+          renderAdminPage();renderAll();addAdminLog(`เปลี่ยนสถานะช่อง ${id} → ${slotStatus[id]}`);
+        };
+        srow.appendChild(btn);
+      }
+      row.appendChild(srow);sm.appendChild(row);
+    }
+  }
+  // stats
+  const astat=document.getElementById('admin-stats');
+  if(astat){
+    const occ=Object.keys(parkingData).length;
+    const total=Object.keys(slotStatus).filter(k=>slotStatus[k]!=='dis').length;
+    astat.innerHTML=`
+      <div class="session-row"><span class="session-key">รายได้วันนี้</span><span class="session-val" style="color:var(--yellow)">฿${revenue.toLocaleString()}</span></div>
+      <div class="session-row"><span class="session-key">จำนวนรายการ</span><span class="session-val">${txnCount}</span></div>
+      <div class="session-row"><span class="session-key">อัตราการใช้งาน</span><span class="session-val">${total>0?Math.round(occ/total*100):0}%</span></div>
+      <div class="session-row"><span class="session-key">สมาชิกทั้งหมด</span><span class="session-val">${members.length}</span></div>
+      <div class="session-row"><span class="session-key">รอบปัจจุบัน</span><span class="session-val" style="color:var(--cyan)">${getCurrentRound().name}</span></div>
+    `;
+  }
+  const alog=document.getElementById('admin-log');
+  if(alog)alog.innerHTML=adminLogs.slice(0,20).map(l=>`<div class="log-item"><div class="log-dot" style="background:var(--purple)"></div><div class="log-info">${l.msg}</div><div class="log-time">${l.time}</div></div>`).join('')||'<div style="padding:12px;color:var(--muted);font-size:0.75rem;text-align:center">ยังไม่มีบันทึก</div>';
+}
+
+function addAdminLog(msg) {
+  adminLogs.unshift({msg,time:new Date().toLocaleTimeString('th-TH')});
+  if(adminLogs.length>50)adminLogs.pop();
+}
+
+function saveConfig() {
+  config.name=document.getElementById('cfg-name').value;
+  config.alertPct=parseInt(document.getElementById('cfg-alert').value)||80;
+  notify('💾 บันทึกการตั้งค่าแล้ว');
+  addAdminLog('บันทึกการตั้งค่าระบบ');
+}
+
+function resetParking() {
+  if(!confirm('ยืนยันการล้างข้อมูลรถในลาน?'))return;
+  parkingData={};initSlots();renderAll();addAdminLog('ล้างข้อมูลรถในลานทั้งหมด');notify('🗑️ ล้างข้อมูลแล้ว','warn');
+}
+
+// =============================================
+// USERS
+// =============================================
+function renderUsers() {
+  const tbody=document.getElementById('users-tbody');if(!tbody)return;
+  tbody.innerHTML=users.map(u=>`<tr>
+    <td><span style="font-family:var(--mono)">${u.username}</span></td>
+    <td>${u.name}</td>
+    <td><span class="badge ${u.role==='admin'?'badge-purple':'badge-cyan'}">${u.role==='admin'?'🔐 Admin':'👤 เจ้าหน้าที่'}</span></td>
+    <td><span class="badge badge-green">เปิดใช้งาน</span></td>
+    <td style="font-size:0.72rem;color:var(--muted)">${u.lastLogin||'—'}</td>
+    <td>${u.id!==1?`<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">🗑</button>`:'<span style="color:var(--muted);font-size:0.7rem">—</span>'}</td>
+  </tr>`).join('');
+}
+
+function addUser() {
+  const username=document.getElementById('nu-user').value.trim();
+  const password=document.getElementById('nu-pass').value;
+  const name=document.getElementById('nu-name').value.trim();
+  const role=document.getElementById('nu-role').value;
+  if(!username||!password||!name){notify('กรอกข้อมูลให้ครบ','err');return;}
+  if(users.find(u=>u.username===username)){notify('ชื่อผู้ใช้นี้มีอยู่แล้ว','err');return;}
+  users.push({id:Date.now(),username,password,name,role,lastLogin:''});
+  closeModal('add-user');renderUsers();addAdminLog(`เพิ่มผู้ใช้: ${username} (${role})`);notify(`✅ เพิ่มผู้ใช้ ${username}`);
+}
+
+function deleteUser(id) {
+  users=users.filter(u=>u.id!==id);renderUsers();notify('ลบผู้ใช้แล้ว','warn');
+}
+
+// =============================================
+// ROUNDS CONFIG
+// =============================================
+function renderRoundsConfig() {
+  const el=document.getElementById('rounds-config');if(!el)return;
+  el.innerHTML=config.rounds.map((r,i)=>`
+    <div style="background:var(--s1);border:1px solid var(--border);border-radius:7px;padding:12px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <input class="form-input" style="flex:1" value="${r.name}" onchange="config.rounds[${i}].name=this.value">
+        <button class="btn btn-danger btn-sm" onclick="removeRound(${i})" style="flex-shrink:0">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label class="form-label" style="font-size:0.62rem">เวลาเริ่ม</label><input class="form-input" type="time" value="${r.start}" onchange="config.rounds[${i}].start=this.value"></div>
+        <div><label class="form-label" style="font-size:0.62rem">เวลาสิ้นสุด</label><input class="form-input" type="time" value="${r.end}" onchange="config.rounds[${i}].end=this.value"></div>
+      </div>
+    </div>
+  `).join('');
+  const cr=document.getElementById('current-round-config');
+  if(cr){
+    const r=getCurrentRound();
+    cr.innerHTML=`
+      <div class="session-row"><span class="session-key">รอบที่ใช้งาน</span><span class="session-val" style="color:var(--cyan)">${r.name}</span></div>
+      <div class="session-row"><span class="session-key">ช่วงเวลา</span><span class="session-val">${r.start} – ${r.end}</span></div>
+      <div class="session-row"><span class="session-key">อัตรา รถยนต์</span><span class="session-val" style="color:var(--yellow)">฿${config.rates.car}/รอบ</span></div>
+    `;
+  }
+}
+
+function addRound() {
+  config.rounds.push({id:Date.now(),name:`รอบใหม่ ${config.rounds.length+1}`,start:'00:00',end:'06:00',desc:''});
+  renderRoundsConfig();
+}
+
+function removeRound(i) {
+  if(config.rounds.length<=1){notify('ต้องมีอย่างน้อย 1 รอบ','err');return;}
+  config.rounds.splice(i,1);renderRoundsConfig();
+}
+
+function saveRounds() {
+  config.rounds.forEach(r=>r.desc=`${r.start}–${r.end}`);
+  renderRoundsConfig();addAdminLog('บันทึกการตั้งค่ารอบ');notify('💾 บันทึกรอบแล้ว');
+}
+
+function saveRates() {
+  config.rates.car=parseInt(document.getElementById('rate-car').value)||30;
+  config.rates.truck=parseInt(document.getElementById('rate-truck').value)||40;
+  config.rates.moto=parseInt(document.getElementById('rate-moto').value)||15;
+  config.rates.big=parseInt(document.getElementById('rate-big').value)||80;
+  config.memberDiscount=parseInt(document.getElementById('rate-discount').value)||20;
+  addAdminLog('บันทึกอัตราค่าจอด');notify('💾 บันทึกอัตราค่าจอดแล้ว');
+}
+
+// =============================================
+// PARK TAB
+// =============================================
+function switchParkTab(tab,el) {
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('ptab-in').style.display=tab==='in'?'block':'none';
+  document.getElementById('ptab-out').style.display=tab==='out'?'block':'none';
+  document.getElementById('receipt').classList.remove('show');
+}
+
+// =============================================
+// MODAL
+// =============================================
+function showModal(id) { document.getElementById('modal-'+id).classList.add('show'); }
+function closeModal(id) { document.getElementById('modal-'+id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); }));
+
+// =============================================
+// NOTIFY
+// =============================================
+function notify(msg,type='ok') {
+  const el=document.getElementById('notify');
+  el.textContent=msg;
+  el.className=`notify show ${type==='err'?'err':type==='warn'?'warn':''}`;
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+// =============================================
+// RENDER ALL
+// =============================================
+function renderAll() {
+  renderMap('main-map');
+  renderMap('park-map');
+  updateStats();
+  renderLogs();
+  if(currentPage==='search')doSearch();
+  if(currentPage==='history')renderHistory();
+  if(currentPage==='member')renderMembers();
+  if(currentPage==='reserve')renderReservations();
+  // Update parking round info
+  const pri=document.getElementById('p-round-info');
+  if(pri){const r=getCurrentRound();pri.innerHTML=`<div class="session-row"><span class="session-key">รอบปัจจุบัน</span><span class="session-val" style="color:var(--cyan)">${r.name} (${r.desc})</span></div><div class="session-row"><span class="session-key">ค่าจอด</span><span class="session-val" style="color:var(--yellow)">฿ตามประเภท/รอบ</span></div>`;}
+}
+
+// =============================================
+// DEMO DATA
+// =============================================
+function seedDemo() {
+  const demos=[
+    {plate:'กข 1234 กทม',type:'car',zone:'A',slot:'A-01',ago:90},
+    {plate:'ขค 5678 ชม',type:'truck',zone:'A',slot:'A-02',ago:45},
+    {plate:'คง 9012 สก',type:'moto',zone:'B',slot:'B-01',ago:20},
+    {plate:'งจ 3456 นม',type:'car',zone:'B',slot:'B-03',ago:180},
+    {plate:'จฉ 7890 ขก',type:'big',zone:'C',slot:'C-01',ago:240},
+    {plate:'ฉช 2345 กพ',type:'car',zone:'A',slot:'A-04',ago:15},
+    {plate:'ชซ 6789 อน',type:'moto',zone:'B',slot:'B-05',ago:60},
+  ];
+  demos.forEach(d=>{
+    const round=getCurrentRound();
+    parkingData[d.slot]={plate:d.plate,type:d.type,zone:d.zone,entryTime:Date.now()-d.ago*60000,roundId:round.id,roundName:round.name,memberId:''};
+    slotStatus[d.slot]='occ';
+    addLog('in',d.plate,d.slot,d.type,null,round.name,'');
+  });
+  // Demo members
+  members=[
+    {id:1,name:'สมชาย ใจดี',phone:'081-234-5678',plate:'กข 1234 กทม',type:'monthly'},
+    {id:2,name:'สมหญิง รักษ์ดี',phone:'089-876-5432',plate:'AB 9999 BKK',type:'vip'},
+  ];
+  // Demo reservations
+  renderAll();
+  notify('🔄 โหลดข้อมูลตัวอย่างแล้ว');
+}
+
+// INIT
+seedDemo();
+</script>
+</body>
+</html>
